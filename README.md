@@ -1,7 +1,12 @@
 # Moonlit Market — Spot the Difference
 
+[![make.fun](https://make.fun/badge/best-spot-the-difference-game-20261215-0400.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261215-0400)
+[![rank](https://make.fun/badge/best-spot-the-difference-game-20261215-0400/i63744318-ai/makefun-spot-difference/rank.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261215-0400)
+[![reward](https://make.fun/badge/best-spot-the-difference-game-20261215-0400/i63744318-ai/makefun-spot-difference/reward.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261215-0400)
+
 Original offline spot-the-difference game for make.fun bounty
-"Make the best spot the difference game" ($100, closes 2026-12-16 04:00 UTC).
+[Make the best spot the difference game](https://make.fun/bounty/best-spot-the-difference-game-20261215-0400)
+($100, closes 2026-12-16 04:00 UTC).
 
 ## Play
 Open `game/index.html` in a desktop browser. No network, no dependencies.
