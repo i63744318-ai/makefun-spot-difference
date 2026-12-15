@@ -10,6 +10,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildDossier } from "./vendor/makefun-game.ts";
 import type { DossierCaps } from "./vendor/makefun-game.ts";
+import { SHOT1, SHOT2, SHOT3 } from "./screenshots-data.ts";
 
 const here: string = dirname(fileURLToPath(import.meta.url));
 const root: string = existsSync(join(here, "game", "index.html")) ? here : "/bot";
@@ -20,8 +21,13 @@ const out: string = envOut ? envOut : existsSync("/output") ? "/output" : join(r
 mkdirSync(out, { recursive: true, mode: 0o755 });
 cpSync(join(root, "game"), join(out, "game"), { recursive: true });
 mkdirSync(join(out, "screenshots"), { recursive: true, mode: 0o755 });
-if (existsSync(join(root, "screenshots"))) {
-  cpSync(join(root, "screenshots"), join(out, "screenshots"), { recursive: true });
+const shots: Array<[string, string]> = [
+  ["1-night-market.jpg", SHOT1],
+  ["2-harbor-dawn.jpg", SHOT2],
+  ["3-garden-party.jpg", SHOT3],
+];
+for (const [name, data] of shots) {
+  writeFileSync(join(out, "screenshots", name), Buffer.from(data, "base64"), { mode: 0o644 });
 }
 
 const caps: DossierCaps = {
