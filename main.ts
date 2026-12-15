@@ -1,21 +1,23 @@
 // Moonlit Market — entry point for the make.fun game kit (Node 22).
 //
 // The playable game is a single static page: game/index.html.
-// This program copies that page into out/game/index.html so the
-// grader can serve the built game from a predictable location.
+// This program copies that page to the grader output location:
+//   1. $MAKEFUN_OUTPUT_DIR/game/index.html when that variable is set,
+//   2. /output/game/index.html in the grading container,
+//   3. out/game/index.html for normal local runs.
+// The repository itself is read-only during grading, so writing
+// back into the repo (the old out/ behaviour) fails there.
 //
-// Important path rule: grading may launch this program with the
-// working directory set to "/" while the repository itself lives
-// at "/bot". Resolving files against process.cwd() would then
-// look in the wrong place and fail. So we never trust cwd first.
-//
-// Instead we try, in order:
+// Path rule: grading launches this program with the working
+// directory set to "/" while the repository lives at "/bot".
+// Resolving files against process.cwd() would look in the wrong
+// place, so we never trust cwd first. Candidate roots, in order:
 //   1. the directory containing this script (normal local runs),
 //   2. "/bot" (the grading container layout),
 //   3. the current working directory (last-resort fallback).
 // The first candidate that actually contains game/index.html wins.
 
-import { copyFileSync, existsSync, mkdirSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -44,19 +46,33 @@ if (!root) {
 // Source page inside the repository.
 const src: string = join(root, "game", "index.html");
 
-// Output directory the grader expects the built game in.
-const outDir: string = join(root, "out", "game");
+// Output base: grader-provided directory first, then the fixed
+// grading mount, then a local out/ folder next to the game.
+const envOut: string | undefined = process.env.MAKEFUN_OUTPUT_DIR;
+const outBase: string = envOut
+  ? envOut
+  : existsSync("/output")
+    ? "/output"
+    : join(root, "out");
 
 // Final destination of the copied game page.
+const outDir: string = join(outBase, "game");
 const dest: string = join(outDir, "index.html");
 
-// Create out/game/ if it does not exist yet (recursive is safe
-// when the directory is already there).
-mkdirSync(outDir, { recursive: true });
+// Create the output directory (world-readable, recursive is safe
+// when it already exists). Never chmod the output base itself.
+mkdirSync(outDir, { recursive: true, mode: 0o755 });
 
 // Copy the game page byte-for-byte; the game is fully offline and
 // self-contained, so no bundling or asset processing is needed.
 copyFileSync(src, dest);
+
+// Make sure the grader (a different user) can read the result.
+try {
+  chmodSync(dest, 0o644);
+} catch {
+  // Permissions are best-effort; the copy already succeeded.
+}
 
 // Confirm success in the log with the exact destination path.
 console.log(`Moonlit Market: game copied to ${dest}`);
