@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moonlit Market — Spot the Difference</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Georgia,'Times New Roman',serif;background:radial-gradient(1200px 700px at 50% -10%,#2b3a67,#0d1226 60%);color:#f5ecd7;min-height:100vh}
+header{text-align:center;padding:18px 10px 4px}h1{margin:0;font-size:clamp(28px,4vw,46px);letter-spacing:1px;color:#ffd97a;text-shadow:0 2px 18px #0008}
+.sub{opacity:.85;font-style:italic;margin-top:4px}
+#hud{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;padding:14px}
+.pill{background:#ffffff14;border:1px solid #ffd97a55;border-radius:999px;padding:8px 18px;font-size:18px}
+.pill b{color:#ffd97a}
+button{background:linear-gradient(#ffe29a,#f0b84a);border:0;border-radius:999px;padding:9px 20px;font:inherit;font-weight:bold;cursor:pointer;color:#3a2703}
+button:hover{filter:brightness(1.08)}button:focus-visible{outline:3px solid #fff}
+#boards{display:flex;gap:18px;justify-content:center;padding:6px 18px 10px;flex-wrap:wrap}
+.boardWrap{text-align:center}.boardWrap h2{margin:4px;font-size:17px;letter-spacing:2px;text-transform:uppercase;color:#cfe0ff}
+.board{position:relative;width:min(46vw,620px);aspect-ratio:4/3;border-radius:18px;overflow:hidden;border:3px solid #ffd97a88;box-shadow:0 18px 50px #000a;cursor:crosshair}
+.el{position:absolute;transform:translate(-50%,-50%);line-height:1;user-select:none;filter:drop-shadow(0 3px 3px #0006)}
+.marker{position:absolute;width:64px;height:64px;border:4px solid #37e08b;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 3px #0007,0 0 22px #37e08b;pointer-events:none;animation:pop .35s}
+.marker.hint{border-color:#ffd97a;box-shadow:0 0 22px #ffd97a}
+@keyframes pop{from{scale:.4}to{scale:1}}
+.shake{animation:sh .3s}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#msg{text-align:center;font-size:22px;min-height:34px;padding:6px;color:#ffe9b0}
+#levels{text-align:center;padding-bottom:26px}
+.confetti{position:fixed;top:-10px;font-size:26px;animation:fall 2.6s linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(105vh) rotate(540deg)}}
+@media(max-width:760px){.board{width:94vw}}
+</style></head><body>
+<header><h1>🌙 Moonlit Market</h1><div class="sub">Spot the difference — two near-identical pictures, seven secrets hiding in each scene.</div></header>
+<div id="hud">
+ <span class="pill">Level <b id="lvl">1 / 3</b></span>
+ <span class="pill">Found <b id="found">0</b></span>
+ <span class="pill">Remaining <b id="remain">7</b></span>
+ <span class="pill">Mistakes <b id="miss">0</b></span>
+ <span class="pill">Time <b id="time">0:00</b></span>
+ <span class="pill">Score <b id="score">0</b></span>
+ <button id="hintBtn">💡 Hint (−50)</button><button id="restartBtn">↻ Restart level</button>
+</div>
+<div id="boards">
+ <div class="boardWrap"><h2>Original</h2><div class="board" id="left" tabindex="0" aria-label="Original picture"></div></div>
+ <div class="boardWrap"><h2>Altered</h2><div class="board" id="right" tabindex="0" aria-label="Altered picture"></div></div>
+</div>
+<div id="msg">Click a difference on either picture. Keyboard: H = hint, R = restart, 1–3 = level.</div>
+<div id="levels"><button data-l="0">1 · Night Market</button> <button data-l="1">2 · Harbor Dawn</button> <button data-l="2">3 · Garden Party</button></div>
+<script>
+const LEVELS=[
+{name:"Night Market",bg:"linear-gradient(#1b2a52 0 55%,#4a2f4f 55% 72%,#2e1f33 72%)",els:[
+["🌕",12,14,54],["⭐",30,10,26],["⭐",55,8,20],["☁️",78,13,52],["🦉",90,24,40],
+["🏮",16,34,44],["🏮",36,30,44],["🏮",58,34,44],["🏮",80,30,44],
+["⛺",22,62,92],["⛺",74,62,92],["🍎",16,76,34],["🍐",26,78,34],["🍇",38,76,34],
+["🧀",58,77,38],["🍞",68,78,38],["🍯",80,76,36],["🐈",48,88,44],["🕯️",8,88,32],
+["🎻",90,86,42],["🌻",94,58,40],["🪴",5,60,40]],
+diffs:[{i:0,to:"🌙"},{i:4,to:"🦇"},{i:6,to:"🎐"},{i:12,to:"🍊"},{i:15,to:"🥐"},{i:17,to:"🐕"},{i:20,to:"🌹"}]},
+{name:"Harbor Dawn",bg:"linear-gradient(#f7b267 0 42%,#5e8fb8 42% 78%,#3d6a8f 78%)",els:[
+["☀️",85,14,58],["☁️",20,13,54],["🐦",42,16,34],["🐦",56,10,28],["🗼",10,44,74],
+["⛵",34,58,72],["🚤",66,62,62],["🛶",86,72,58],["⚓",18,84,40],["🐟",44,84,36],
+["🐠",58,90,36],["🦀",78,88,40],["🪨",94,84,44],["🌊",28,72,44],["🌊",52,74,44],
+["🧭",90,34,38],["🎣",24,62,44],["🛟",72,46,40]],
+diffs:[{i:0,to:"🌤️"},{i:2,to:"🦅"},{i:5,to:"🚢"},{i:9,to:"🐙"},{i:11,to:"🦐"},{i:15,to:"🔭"},{i:17,to:"🎈"}]},
+{name:"Garden Party",bg:"linear-gradient(#aee3ff 0 45%,#8fd07a 45% 100%)",els:[
+["☀️",10,13,56],["☁️",38,11,52],["🦋",62,18,38],["🐝",80,26,34],["🌳",14,48,96],
+["🌲",90,46,88],["🏡",50,44,84],["🎂",50,74,58],["🎈",30,34,44],["🎈",70,32,44],
+["🌻",8,82,44],["🌷",24,88,40],["🌹",76,88,40],["🌼",92,82,40],["🐇",38,88,42],
+["🦔",64,90,40],["🍓",44,66,32],["🍋",58,66,32],["🫖",84,68,40],["🎁",16,68,42]],
+diffs:[{i:2,to:"🦜"},{i:3,to:"🐞"},{i:7,to:"🧁"},{i:9,to:"🪁"},{i:12,to:"🌺"},{i:14,to:"🐿️"},{i:18,to:"☕"}]}];
+let level=0,found=new Set(),miss=0,score=0,secs=0,timer=null,done=false;
+const $=id=>document.getElementById(id);
+function render(){
+ const L=LEVELS[level];$("lvl").textContent=(level+1)+" / 3 · "+L.name;
+ $("found").textContent=found.size;$("remain").textContent=L.diffs.length-found.size;
+ $("miss").textContent=miss;$("score").textContent=score;
+ for(const [id,alt] of [["left",false],["right",true]]){
+  const b=$(id);b.innerHTML="";b.style.background=L.bg;
+  L.els.forEach((e,i)=>{let ch=e[0];if(alt){const d=L.diffs.find(d=>d.i===i);if(d)ch=d.to;}
+   const s=document.createElement("span");s.className="el";s.textContent=ch;
+   s.style.left=e[1]+"%";s.style.top=e[2]+"%";s.style.fontSize=e[3]+"px";b.appendChild(s);});
+  found.forEach(di=>{const e=L.els[L.diffs[di].i];const m=document.createElement("div");
+   m.className="marker";m.style.left=e[1]+"%";m.style.top=e[2]+"%";b.appendChild(m);});
+ }
+}
+function start(l){level=l;found=new Set();miss=0;secs=0;done=false;
+ clearInterval(timer);timer=setInterval(()=>{if(!done){secs++;$("time").textContent=Math.floor(secs/60)+":"+String(secs%60).padStart(2,"0");}},1000);
+ $("time").textContent="0:00";$("msg").textContent="Find all 7 differences in the "+LEVELS[l].name+".";render();}
+function beep(f,d=.15){try{const c=beep.c||(beep.c=new AudioContext()),o=c.createOscillator(),g=c.createGain();
+ o.frequency.value=f;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.12,c.currentTime);
+ g.gain.exponentialRampToValueAtTime(.001,c.currentTime+d);o.start();o.stop(c.currentTime+d);}catch(e){}}
+function click(ev){if(done)return;const r=ev.currentTarget.getBoundingClientRect();
+ const x=(ev.clientX-r.left)/r.width*100,y=(ev.clientY-r.top)/r.height*100,L=LEVELS[level];
+ let best=-1,bd=1e9;L.diffs.forEach((d,di)=>{if(found.has(di))return;const e=L.els[d.i];
+  const dist=Math.hypot((e[1]-x)*1.33,e[2]-y);if(dist<bd){bd=dist;best=di;}});
+ if(best>=0&&bd<8){found.add(best);score+=150;beep(880);$("msg").textContent="✨ Found one! "+(L.diffs.length-found.size)+" to go.";
+  if(found.size===L.diffs.length){done=true;const bonus=Math.max(0,300-secs*2-miss*25);score+=bonus;
+   $("msg").textContent="🎉 Level complete in "+$("time").textContent+"! Time bonus +"+bonus+". Pick the next scene below.";
+   beep(660,.3);setTimeout(()=>beep(990,.4),180);
+   for(let i=0;i<40;i++){const c=document.createElement("div");c.className="confetti";
+    c.textContent=["🎉","⭐","🌙","✨"][i%4];c.style.left=Math.random()*100+"vw";
+    c.style.animationDelay=(Math.random()*.8)+"s";document.body.appendChild(c);setTimeout(()=>c.remove(),3800);}}
+ }else{miss++;score=Math.max(0,score-25);beep(180,.2);ev.currentTarget.classList.remove("shake");
+  void ev.currentTarget.offsetWidth;ev.currentTarget.classList.add("shake");
+  $("msg").textContent="Not there — keep looking. (−25)";}
+ render();}
+$("left").onclick=click;$("right").onclick=click;
+$("hintBtn").onclick=()=>{const L=LEVELS[level];const di=L.diffs.findIndex((d,i)=>!found.has(i));
+ if(di<0)return;score=Math.max(0,score-50);const e=L.els[L.diffs[di].i];
+ for(const id of["left","right"]){const m=document.createElement("div");m.className="marker hint";
+  m.style.left=e[1]+"%";m.style.top=e[2]+"%";$(id).appendChild(m);setTimeout(()=>m.remove(),1400);}
+ $("msg").textContent="💡 Look inside the golden ring…";render();};
+$("restartBtn").onclick=()=>start(level);
+document.querySelectorAll("#levels button").forEach(b=>b.onclick=()=>start(+b.dataset.l));
+addEventListener("keydown",e=>{if(e.key==="h"||e.key==="H")$("hintBtn").click();
+ if(e.key==="r"||e.key==="R")start(level);
+ if(["1","2","3"].includes(e.key))start(+e.key-1);});
+start(0);
+</script></body></html>
